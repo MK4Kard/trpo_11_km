@@ -20,11 +20,18 @@
             <ColumnDefinition Width="2*"/>
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
-        <ListView Grid.Column="0" Margin="10 10 0 10">
+        <ListView Grid.Column="0" Margin="10 10 0 10"
+                  ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}"
+                  SelectionMode="Single" SelectionChanged="ListView_SelectionChanged">
             <ListView.ItemTemplate>
                 <DataTemplate>
                     <Grid>
-                        
+                        <StackPanel>
+                            <TextBlock Text="{Binding Id, StringFormat={}ID_{0}}"/>
+                            <TextBlock Text="{Binding Name, StringFormat={}Название: {0}}"/>
+                            <TextBlock Text="{Binding Count, StringFormat={}Количество: {0}}"/>
+                            <TextBlock Text="{Binding Price, StringFormat={}Цена - {0} руб.}"/>
+                        </StackPanel>
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
@@ -71,6 +78,7 @@
                 <Button Click="Delete_Click" Content="Удалить" Padding="4" Margin="0 5"/>
                 <Button Click="Update_Click" Content="Обновить" Padding="4" Margin="0 5"/>
                 <Button Click="CreateDoc_Click" Content="Создать отчет" Padding="4" Margin="0 5"/>
+                <TextBlock Text="{Binding TotalAmount, StringFormat={}Итоговая стоимость: {0:F2} руб.}"/>
             </StackPanel>
         </Grid>
     </Grid>

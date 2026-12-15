@@ -14,8 +14,24 @@ namespace trpo_11
         {
             base.OnStartup(e);
 
-            var path = Path.Combine(AppContext.BaseDirectory, "Products");
-            Directory.CreateDirectory(path);
+            var dir = GetProjectDirectory();
+            if (dir != null)
+            {
+                var path = Path.Combine(dir, "Products");
+                Directory.CreateDirectory(path);
+            }
+        }
+
+        public static string? GetProjectDirectory()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+
+            while (dir != null && !dir.GetFiles("*.csproj").Any())
+            {
+                dir = dir.Parent;
+            }
+
+            return dir?.FullName;
         }
     }
 }
