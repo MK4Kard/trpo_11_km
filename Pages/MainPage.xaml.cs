@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.DirectoryServices.ActiveDirectory;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -43,13 +44,34 @@ namespace trpo_11.Pages
         }
         public Product? SelectedProduct { get; set; }
         public ObservableCollection<Product> Products { get; set; } = new();
-        private double _totalAmount;
-        public double TotalAmount
+        public double TotalAmount => Products.Sum(p => p.Price * p.Count);
+        private string _headRep = "";
+        public string HeadRep
         {
-            get => _totalAmount;
+            get => _headRep;
             set
             {
-                _totalAmount = value;
+                _headRep = value;
+                OnPropertyChanged();
+            }
+        }
+        private bool _isHeader = false;
+        public bool IsHeader
+        {
+            get => _isHeader;
+            set
+            {
+                _isHeader = value;
+                OnPropertyChanged();
+            }
+        }
+        private bool _isAmount = false;
+        public bool IsAmount
+        {
+            get => _isAmount;
+            set
+            {
+                _isAmount = value;
                 OnPropertyChanged();
             }
         }
@@ -57,6 +79,8 @@ namespace trpo_11.Pages
         public MainPage()
         {
             InitializeComponent();
+            Products.CollectionChanged += (sender, e) => OnPropertyChanged(nameof(TotalAmount));
+
             var dir = App.GetProjectDirectory();
             if (dir != null)
             {
@@ -86,18 +110,6 @@ namespace trpo_11.Pages
                         break;
                 }
             }
-
-            UpdateAmount();
-        }
-
-        private void UpdateAmount()
-        {
-            TotalAmount = 0;
-
-            foreach (var product in Products)
-            {
-                TotalAmount += product.Price;
-            }
         }
 
         private void Save_Click(object sender, RoutedEventArgs e)
@@ -108,7 +120,7 @@ namespace trpo_11.Pages
                 return;
             }
 
-            var id = GetId();
+            var id = GetId(path);
             Product.Id = id;
 
             var file = Path.Combine(path, $"{id}_{_product.Name}.{type.ToLower()}");
@@ -136,12 +148,11 @@ namespace trpo_11.Pages
             _product.Path = file;
             Products.Add(_product);
             Product = new();
-            UpdateAmount();
         }
 
-        private int GetId()
+        private int GetId(string namePath)
         {
-            var files = Directory.GetFiles(path);
+            var files = Directory.GetFiles(namePath);
             if (files.Length == 0)
                 return 1;
 
@@ -180,7 +191,6 @@ namespace trpo_11.Pages
 
                 Products.Remove(SelectedProduct);
                 Product = new();
-                UpdateAmount();
             }
         }
 
@@ -238,13 +248,36 @@ namespace trpo_11.Pages
 
                 Product = new();
                 SelectedProduct = null;
-                UpdateAmount();
             }
         }
 
         private void CreateDoc_Click(object sender, RoutedEventArgs e)
         {
-            
+            var text = "";
+            var pathName = "";
+            var dir = App.GetProjectDirectory();
+            if (dir != null)
+            {
+                pathName = Path.Combine(dir, "Reports");
+            }
+
+            ITableReport report = new Report(Products);
+
+            if (IsHeader)
+            {
+                report = new Header(report, _headRep);
+            }
+
+            if (IsAmount)
+            {
+                report = new TotalAmount(report, Products);
+            }
+
+            text = report.Generate();
+
+            var id = GetId(pathName);
+            var newPath = Path.Combine(pathName, $"{id}_Отчет.txt");
+            File.WriteAllText(newPath, text);
         }
 
         private void ComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Collections.ObjectModel;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -10,7 +11,6 @@ namespace trpo_11
         public string Name { get; set; } = null!;
         public int Count { get; set; }
         public double Price { get; set; }
-
         [JsonIgnore]
         public string? Path { get; set; }
     }
@@ -57,7 +57,7 @@ namespace trpo_11
         public Product Load(string pathFile)
         {
             var root = json.LoadJson(pathFile);
-            Product product = new Product
+            Product product = new()
             {
                 Id = root.GetProperty("Id").GetInt32(),
                 Name = root.GetProperty("Name").GetString() ?? "",
@@ -78,7 +78,7 @@ namespace trpo_11
         public Product Load(string pathFile)
         {
             var lines = csv.LoadCsv(pathFile);
-            Product product = new Product
+            Product product = new()
             {
                 Id = int.Parse(lines[0]),
                 Name = lines[1],
@@ -90,16 +90,55 @@ namespace trpo_11
         }
     }
 
-    public interface ITableReport // дополнять заголовком и итоговой суммой
+    public interface ITableReport
     {
         public string Generate();
     }
 
-    abstract class Decorator : ITableReport
+    public class Report(ObservableCollection<Product> products) : ITableReport
     {
-        public string Generate()
+        private readonly ObservableCollection<Product> products = products;
+
+        public virtual string Generate()
         {
-            return "";
+            var names = string.Join(", ", products.Select(p => p.Name));
+            var count = products.Sum(p => p.Count);
+
+            return $"Занесенные товары: {names}\nВсего: {count}";
+        }
+    }
+
+    public abstract class ReportDecorator(ITableReport report) : ITableReport
+    {
+        protected ITableReport report = report;
+
+        public virtual string Generate()
+        {
+            var text = "";
+
+            if (report != null)
+                text = report.Generate();
+
+            return text;
+        }
+    }
+
+    public class Header(ITableReport report, string name) : ReportDecorator(report)
+    {
+        public override string Generate()
+        {
+            var newReport = name + "\n" + base.Generate();
+            return newReport;
+        }
+    }
+
+    public class TotalAmount(ITableReport report, ObservableCollection<Product> products) : ReportDecorator(report)
+    {
+        public override string Generate()
+        {
+            var totalAmount = products.Sum(p => p.Price * p.Count);
+            var newReport = base.Generate() + $"\nИтоговая сумма: {totalAmount}";
+            return newReport;
         }
     }
 }

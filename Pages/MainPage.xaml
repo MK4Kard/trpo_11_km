@@ -77,6 +77,11 @@
             <StackPanel VerticalAlignment="Bottom">
                 <Button Click="Delete_Click" Content="Удалить" Padding="4" Margin="0 5"/>
                 <Button Click="Update_Click" Content="Обновить" Padding="4" Margin="0 5"/>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Content="Название" Margin="5" IsChecked="{Binding IsHeader}"/>
+                    <CheckBox Content="Итоговая сумма" Margin="5" IsChecked="{Binding IsAmount}"/>
+                </StackPanel>
+                <TextBox Text="{Binding HeadRep}" IsEnabled="{Binding IsHeader}" Margin="0 5"/>
                 <Button Click="CreateDoc_Click" Content="Создать отчет" Padding="4" Margin="0 5"/>
                 <TextBlock Text="{Binding TotalAmount, StringFormat={}Итоговая стоимость: {0:F2} руб.}"/>
             </StackPanel>

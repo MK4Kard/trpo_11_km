@@ -19,6 +19,8 @@ namespace trpo_11
             {
                 var path = Path.Combine(dir, "Products");
                 Directory.CreateDirectory(path);
+                path = Path.Combine(dir, "Reports");
+                Directory.CreateDirectory(path);
             }
         }
 
